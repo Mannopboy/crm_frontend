@@ -1,0 +1,56 @@
+# Prod build GitHub'da qilinadi: umumiy serverda (46.8.195.252 / nems) xotira yetmaydi —
+# 2026-12-03 da react-scripts build OOM bilan o'ldirildi. Tayyor build `deploy-build` branch'iga
+# joylanadi (har safar bitta commit, tarix saqlanmaydi); server `deploy/auto_deploy.sh` uni oladi.
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+
+      - name: Testlar
+        run: npx react-scripts test --watchAll=false
+        env:
+          CI: true
+
+      - name: Build (ogohlantirish ham xato)
+        run: npm run build
+        env:
+          CI: true
+
+      - name: deploy-build branch'iga joylash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -f build/index.html
+          subject=$(git log -1 --format=%s)
+          cd build
+          echo "$GITHUB_SHA" > BUILD_SHA
+          git init -q -b deploy-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "build ${GITHUB_SHA::7}: ${subject}"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" deploy-build

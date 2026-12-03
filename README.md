@@ -33,17 +33,23 @@ Dev'da `/api` so'rovlari `src/setupProxy.js` orqali `REACT_APP_API_PROXY_TARGET`
 npm run build      # -> build/
 ```
 
-**Auto-deploy (2026-10-23 dan) — `main` ga `git push` kifoya.** Serverda (`/home/ubuntu/crm_frontend`, git klon)
-cron har daqiqa [`deploy/auto_deploy.sh`](deploy/auto_deploy.sh) ni yuritadi: yangi commit bo'lsa
-`npm ci` → test → `CI=true npm run build` (ogohlantirish ham xato) → `build/` backend'ning
-`/home/ubuntu/crm/frontend/build` papkasiga eski fayllar **ustiga** nusxalanadi (ochiq tab'lar buzilmaydi).
-Build o'tmasa sayt eski holicha qoladi. Serverda Node 18+ bo'lmasa build `node:20-alpine` konteynerida qilinadi.
-Disk: build'dan keyin `node_modules` o'chiriladi (~450 MB; `npm ci` baribir noldan o'rnatadi), 30 kundan eski
-hash'li fayllar tozalanadi. Source map'lar prod'ga chiqmaydi (`.env.production` → `GENERATE_SOURCEMAP=false`).
+**Auto-deploy — `main` ga `git push` kifoya.**
+
+1. **GitHub Actions** ([`.github/workflows/build.yml`](.github/workflows/build.yml)): `npm ci` → test →
+   `CI=true npm run build` (ogohlantirish ham xato) → tayyor `build/` **`deploy-build`** branch'iga
+   (har safar bitta commit, `BUILD_SHA` — qaysi `main` commit'i). Test yoki build yiqilsa branch yangilanmaydi.
+2. **Server** (`/home/ubuntu/crm_frontend`, git klon) — cron har daqiqa [`deploy/auto_deploy.sh`](deploy/auto_deploy.sh):
+   `main` dan skriptning o'zini yangilaydi, `deploy-build` da yangi commit bo'lsa fayllarni backend'ning
+   `/home/ubuntu/crm/frontend/build` papkasiga eski fayllar **ustiga** nusxalaydi (ochiq tab'lar buzilmaydi),
+   30 kundan eski hash'li fayllar va `.map` larni tozalaydi.
+
+⚠️ Serverda node/npm/docker **ishlatilmaydi** — umumiy serverda xotira yetmaydi (2026-12-03 da build OOM bilan
+o'ldirilgan). Source map'lar prod'ga chiqmaydi (`.env.production` → `GENERATE_SOURCEMAP=false`).
 
 ```bash
 tail -f ~/crm-deploy/frontend.log                          # deploy jurnali
-bash /home/ubuntu/crm_frontend/deploy/auto_deploy.sh --force   # qo'lda qayta deploy
+bash /home/ubuntu/crm_frontend/deploy/auto_deploy.sh --force   # oxirgi build'ni qayta ko'chirish
+gh run list --workflow build.yml --limit 5                 # CI build'lar (lokal kompyuterdan)
 ```
 
 Server kirish ma'lumotlari repoda yo'q.
