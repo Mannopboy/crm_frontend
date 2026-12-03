@@ -237,9 +237,10 @@ export async function increaseCallNumber(user_lead_id) {
     }
 }
 // 📊 Dashboard statistikasi
-export async function getDashboardStats() {
+// month: "YYYY-MM" — shu oy bo'yicha (qo'ng'iroqlar va shu oyda kelgan leadlar); bo'sh — hammasi
+export async function getDashboardStats(month = "") {
     try {
-        const res = await api.get("/dashboard_statistics");
+        const res = await api.get("/dashboard_statistics", { params: month ? { month } : {} });
         return res.data;
     } catch (error) {
         console.error("❌ getDashboardStats xato:", error.response?.data || error.message);
@@ -269,10 +270,11 @@ export async function getCallStatistics() {
 }
 
 // Bitta xodimning leadslari
-export async function getUserCallLeads(userId) {
+// month: "YYYY-MM" — shu oyda kelgan leadlar; bo'sh — hammasi
+export async function getUserCallLeads(userId, month = "") {
     try {
-        const res = await api.get(`/call_statistics/${userId}`);
-        return res.data; // { leads: [...], status: 1 }
+        const res = await api.get(`/call_statistics/${userId}`, { params: month ? { month } : {} });
+        return res.data; // { status, month, leads: [...], stages: [...], summary: {...} }
     } catch (error) {
         console.error("❌ getUserCallLeads xato:", error.response?.data || error.message);
         return { status: false, leads: [] };

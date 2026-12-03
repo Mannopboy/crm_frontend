@@ -4,17 +4,19 @@ import { Phone, Users, TrendingUp, Award } from "lucide-react";
 import { getDashboardStats } from "../../../api/leadService";
 import styles from "../styles.module.css";
 
-export function StatsCards() {
+export function StatsCards({ month = "" }) {
     const [statsData, setStatsData] = useState(null);
     const navigate = useNavigate();
 
     useEffect(() => {
+        let cancelled = false;
         async function fetchData() {
-            const res = await getDashboardStats();
-            if (res) setStatsData(res);
+            const res = await getDashboardStats(month);
+            if (res && !cancelled) setStatsData(res);
         }
         fetchData();
-    }, []);
+        return () => { cancelled = true; };
+    }, [month]);
 
     if (!statsData) {
         return (
@@ -68,7 +70,7 @@ export function StatsCards() {
             // id kelsa — o'sha operatorning qo'ng'iroqlariga, aks holda KPI sahifasiga
             to: bestId ? `/admin/calls/${bestId}` : "/admin/operators",
             state: statsData.best_manager
-                ? { name: statsData.best_manager.name }
+                ? { name: statsData.best_manager.name, month }
                 : undefined,
         },
     ];

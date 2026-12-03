@@ -670,9 +670,11 @@ export default function Dashboard() {
                 </div>
             )}
 
+            {/* Izoh majburiy (admin talabi, Support CRM-26): oyna faqat izoh saqlangach yopiladi —
+                admin har mijoz bo'yicha nima gaplashilganini ko'radi, keyingi qo'ng'iroq shu mavzuda bo'ladi */}
             {callModal && (
-                <div className="custom-modal-overlay" onClick={() => !saving && setCallModal(null)}>
-                    <div className="custom-modal" onClick={(e) => e.stopPropagation()}>
+                <div className="custom-modal-overlay">
+                    <div className="custom-modal" role="dialog" aria-label="Qo‘ng‘iroq haqida izoh">
                         <h3 className="custom-modal-title">📞 Qo‘ng‘iroq haqida izoh</h3>
                         <p>
                             <strong>{callModal.lead?.lead}</strong> — {callModal.lead?.phone}
@@ -680,14 +682,15 @@ export default function Dashboard() {
                         <textarea
                             className="custom-modal-input"
                             rows={4}
-                            placeholder="Masalan: Telefon o‘chiq yoki qiziqdi..."
+                            placeholder="Masalan: Ota-onasi bilan maslahatlashadi, dushanba qayta qo‘ng‘iroq..."
                             value={callComment}
                             onChange={(e) => setCallComment(e.target.value)}
+                            autoFocus
                         />
+                        <p className="custom-modal-hint">
+                            Izoh majburiy — nima gaplashganingizni yozing, keyingi qo‘ng‘iroqda shu mavzudan davom etasiz.
+                        </p>
                         <div className="custom-modal-actions">
-                            <button onClick={() => setCallModal(null)} className="btn-cancel" disabled={saving}>
-                                ❌ Bekor
-                            </button>
                             <button
                                 onClick={handleSendComment}
                                 className="btn-save"

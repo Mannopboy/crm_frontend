@@ -232,3 +232,104 @@
   transform: translateY(-3px);
   box-shadow: var(--sh-md);
 }
+
+/* ──────── Operator leadlari: oy, voronka bosqichlari, izohlar ──────── */
+.pageHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.summaryRow {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 12px 0 16px;
+}
+
+.summaryCard {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 18px;
+    min-width: 140px;
+}
+
+.summaryLabel {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.summaryValue {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.stageChips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.stageChip {
+    border: 1.5px solid #e2e8f0;
+    background: #fff;
+    color: #334155;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.stageChip:hover {
+    border-color: #a5b4fc;
+}
+
+.stageChipActive {
+    background: #6366f1;
+    border-color: #6366f1;
+    color: #fff;
+}
+
+.stageChipWarn:not(.stageChipActive) {
+    border-color: #fca5a5;
+    color: #b91c1c;
+}
+
+.stageCount {
+    margin-left: 4px;
+    opacity: 0.8;
+}
+
+.stageBadge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.commentCell {
+    max-width: 280px;
+}
+
+.noComment {
+    color: #b91c1c;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.callComment {
+    font-size: 12px;
+    color: #0f766e;
+}

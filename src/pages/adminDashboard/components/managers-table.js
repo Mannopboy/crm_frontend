@@ -4,21 +4,23 @@ import {useNavigate} from "react-router-dom"
 import styles from "../styles.module.css"
 import {getDashboardStats} from "../../../api/leadService" // <-- API import
 
-export function ManagersTable() {
+export function ManagersTable({month = ""}) {
     const [searchQuery, setSearchQuery] = useState("")
     const [managers, setManagers] = useState([])
     const navigate = useNavigate()
 
     useEffect(() => {
+        let cancelled = false
         async function fetchData() {
-            const res = await getDashboardStats()
-            if (res?.managers_activity) {
+            const res = await getDashboardStats(month)
+            if (res?.managers_activity && !cancelled) {
                 setManagers(res.managers_activity)
             }
         }
 
         fetchData()
-    }, [])
+        return () => { cancelled = true }
+    }, [month])
 
     const filteredManagers = managers.filter((manager) =>
         manager.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -70,7 +72,7 @@ export function ManagersTable() {
                                         className={styles.viewButton}
                                         onClick={() =>
                                             navigate(`/admin/calls/${manager.id}`, {
-                                                state: {name: manager.name},
+                                                state: {name: manager.name, month},
                                             })
                                         }
                                     >
