@@ -17,7 +17,15 @@ const EMPTY_FORM = {
     telegram_username: "",
     atc_username: "",
     system_id: "",
+    profile: "",
 };
+
+// Ish turi — management-v2 export'i shu bo'yicha ajratadi (VZ-8). Bo'sh = oddiy operator
+const PROFILES = [
+    { value: "", label: "Operator (standart)" },
+    { value: "manaviyatchi", label: "Ma'naviyatchi" },
+    { value: "mobilograf", label: "Mobilograf" },
+];
 
 export default function OperatorsManage() {
     const navigate = useNavigate();
@@ -61,6 +69,7 @@ export default function OperatorsManage() {
                 telegram_username: u.telegram_username || "",
                 atc_username: u.atc_username || "",
                 system_id: u.system_id ?? "",
+                profile: u.profile || "",
             };
             setForm(loaded);
             setOriginal(loaded);
@@ -85,7 +94,7 @@ export default function OperatorsManage() {
         }
 
         const payload = { user_id: form.user_id };
-        ["name", "surname", "username", "phone", "telegram_username", "atc_username"].forEach((key) => {
+        ["name", "surname", "username", "phone", "telegram_username", "atc_username", "profile"].forEach((key) => {
             if (form[key] !== original[key]) payload[key] = form[key];
         });
         if (String(form.system_id) !== String(original.system_id)) {
@@ -205,6 +214,16 @@ export default function OperatorsManage() {
                                     {systems.map((s) => (
                                         <option key={s.id} value={s.id}>{s.name}</option>
                                     ))}
+                                </select>
+                            </label>
+                            <label>Profil (ish turi)
+                                <select name="profile" value={form.profile} onChange={handleChange}>
+                                    {PROFILES.map((p) => (
+                                        <option key={p.value} value={p.value}>{p.label}</option>
+                                    ))}
+                                    {form.profile && !PROFILES.some((p) => p.value === form.profile) && (
+                                        <option value={form.profile}>{form.profile}</option>
+                                    )}
                                 </select>
                             </label>
                         </div>
