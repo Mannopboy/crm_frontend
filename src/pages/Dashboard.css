@@ -288,6 +288,18 @@
   margin-top: 4px;
 }
 
+/* ✅ Lead markazga kelgan */
+.came-badge {
+  display: inline-flex;
+  background: var(--c-success-soft);
+  color: #065f46;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  margin: 4px 0 0 6px;
+}
+
 .recall-time {
   background: var(--c-warning-soft);
   color: #78350f;
@@ -560,6 +572,10 @@
   justify-content: flex-end;
   gap: 10px;
   margin-top: 8px;
+}
+
+.custom-modal-actions--wrap {
+  flex-wrap: wrap;
 }
 
 .modal-actions button,

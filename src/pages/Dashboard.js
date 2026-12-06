@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     createLeadId,
+    markCome,
     markContract,
     getSources,
     increaseCallNumber,
@@ -131,8 +132,9 @@ export default function Dashboard() {
 
     // ──────────────── Drag & drop ────────────────
 
-    const openDateModal = (kind, lead) =>
-        setDateModal({ kind, lead, date: new Date(), before: new Date() });
+    // came — «Keldi» oynasidan kelindi: saqlashda avval "keldi" belgilanadi
+    const openDateModal = (kind, lead, came = false) =>
+        setDateModal({ kind, lead, came, date: new Date(), before: new Date() });
 
     const handleDrop = async (filter) => {
         if (!draggedLead) return;
@@ -172,6 +174,8 @@ export default function Dashboard() {
         }
         try {
             setSaving(true);
+            // Avval "keldi": bosqich o'zgarmay qolsa lead "Keladi" da turadi va qayta bosish mumkin
+            if (dateModal.came) await markCome(dateModal.lead.id, true);
             await changeFilter(
                 target.id,
                 dateModal.lead.id,
@@ -288,8 +292,21 @@ export default function Dashboard() {
         await loadAll();
     };
 
-    const handleContractClick = async (lead) => {
+    // ✅ Lead keldi, keyingi bosqichi hali aniq emas — faqat belgilaymiz
+    const handleCameOnly = async (lead) => {
+        setCameLead(null);
         try {
+            await markCome(lead.id, true);
+            toast.success("«Keldi» deb belgilandi");
+            await loadAll();
+        } catch (err) {
+            toast.error(errorMessage(err, "«Keldi» deb belgilashda xatolik"));
+        }
+    };
+
+    const handleContractClick = async (lead, came = false) => {
+        try {
+            if (came) await markCome(lead.id, true);
             await markContract(lead.id);
             setCameLead(null);
             toast.success("📄 Shartnoma belgilandi");
@@ -647,21 +664,26 @@ export default function Dashboard() {
             {cameLead && (
                 <div className="custom-modal-overlay" onClick={() => setCameLead(null)}>
                     <div className="custom-modal" onClick={(e) => e.stopPropagation()}>
-                        <h3 className="custom-modal-title">{cameLead.lead} uchun amal tanlang:</h3>
-                        <div className="custom-modal-actions">
+                        <h3 className="custom-modal-title">✅ {cameLead.lead} keldi — keyingi qadam:</h3>
+                        <div className="custom-modal-actions custom-modal-actions--wrap">
                             <button
                                 className="btn-save"
                                 onClick={() => {
                                     const lead = cameLead;
                                     setCameLead(null);
-                                    openDateModal("thinking", lead);
+                                    openDateModal("thinking", lead, true);
                                 }}
                             >
                                 🧠 O‘ylab ko‘radi
                             </button>
-                            <button className="btn-contract" onClick={() => handleContractClick(cameLead)}>
+                            <button className="btn-contract" onClick={() => handleContractClick(cameLead, true)}>
                                 📄 Shartnoma qiladi
                             </button>
+                            {!cameLead.come && (
+                                <button className="btn-contract" onClick={() => handleCameOnly(cameLead)}>
+                                    ✅ Faqat keldi
+                                </button>
+                            )}
                             <button className="btn-cancel" onClick={() => setCameLead(null)}>
                                 Bekor
                             </button>

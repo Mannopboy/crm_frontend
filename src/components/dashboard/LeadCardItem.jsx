@@ -69,6 +69,7 @@ export default function LeadCardItem({
                 ) : (
                     <span className="date-badge-empty">⏳ Sana yo‘q</span>
                 )}
+                {lead.come && <span className="came-badge">✅ Kelgan</span>}
             </p>
 
             {showTemperature && (
