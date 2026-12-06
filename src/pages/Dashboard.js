@@ -677,7 +677,7 @@ export default function Dashboard() {
                                 🧠 O‘ylab ko‘radi
                             </button>
                             <button className="btn-contract" onClick={() => handleContractClick(cameLead, true)}>
-                                📄 Shartnoma qiladi
+                                📄 Shartnoma qildi
                             </button>
                             {!cameLead.come && (
                                 <button className="btn-contract" onClick={() => handleCameOnly(cameLead)}>

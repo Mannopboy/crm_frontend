@@ -51,7 +51,7 @@ describe("«Keldi» oqimi", () => {
 
     it("«Shartnoma» — avval keldi, keyin shartnoma", async () => {
         await openCame();
-        fireEvent.click(screen.getByText("📄 Shartnoma qiladi"));
+        fireEvent.click(screen.getByText("📄 Shartnoma qildi"));
         await waitFor(() => expect(order).toEqual([["come", 12, true], ["contract", 12]]));
     });
 
