@@ -84,7 +84,7 @@ export default function AiAnalytics() {
             <div className="analytics-toolbar">
                 <div>
                     <h1 className={styles.title}>AI qo‘ng‘iroq tahlili</h1>
-                    <p className={styles.subtitle}>Whisper + GPT-4o-mini asosidagi baholash</p>
+                    <p className={styles.subtitle}>Qo‘ng‘iroq yozuvlari AI tomonidan matnga o‘giriladi va baholanadi</p>
                 </div>
                 <PeriodFilter value={period} onChange={setPeriod} />
             </div>
