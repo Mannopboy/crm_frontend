@@ -1,21 +1,8 @@
 import React, { useState } from "react";
-import { scoreClass, CRITERIA_LABELS, AI_STATUS_TEXT, reanalyzeCall } from "../api/aiService";
+import { scoreClass, CRITERIA_LABELS, AI_STATUS_TEXT, formatCallDate, reanalyzeCall } from "../api/aiService";
 import { isAdmin } from "../utils/auth";
 import { toast } from "../utils/toast";
 import "./ai.css";
-
-function formatDate(iso) {
-    if (!iso) return "—";
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleString("uz-UZ", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
 
 // 🤖 Bitta qo'ng'iroq tahlili.
 // criteria_max javobda keladi — progress bar shundan quriladi, qo'lda yozilmaydi.
@@ -64,9 +51,9 @@ export default function CallAnalysisCard({
                 </span>
                 <span className="ai-card__info">
                     <span className="ai-card__title">
-                        {analysis.operator || `Qo‘ng‘iroq #${analysis.call_id}`}
+                        {analysis.operator || `Qo‘ng‘iroq #${analysis.call_id ?? analysis.id}`}
                     </span>
-                    <span className="ai-card__date">{formatDate(analysis.created_at)}</span>
+                    <span className="ai-card__date">{formatCallDate(analysis)}</span>
                 </span>
                 {analysis.lead_status && (
                     <span className={`ai-tag ai-tag--${analysis.lead_status}`}>{analysis.lead_status}</span>

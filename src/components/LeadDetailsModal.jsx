@@ -127,7 +127,7 @@ export default function LeadDetailsModal({ lead, onClose }) {
                             <p className="lead-empty">
                                 Hozircha AI tahlili yo‘q
                                 <br />
-                                <small>(serverda AI tahlili yoqilmagan bo‘lishi mumkin)</small>
+                                <small>Bu raqam bilan yozib olingan suhbat yo‘q yoki u hali tahlil qilinmagan</small>
                             </p>
                         ) : (
                             <>

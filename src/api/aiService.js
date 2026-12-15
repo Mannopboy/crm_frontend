@@ -59,6 +59,37 @@ export async function getAiOperators(period = "all") {
     }
 }
 
+// 🎧 Barcha audiolar va tahlili — GET /admin/ai/recordings
+// status: all | analyzed | waiting (navbatda yoki tahlil qilinmagan) | failed.
+// Transkript ro'yxatda kelmaydi — to'liq tahlil getAnalysisById() bilan olinadi.
+export async function getAiRecordings({ period = "all", status = "all", operatorId, page = 1, perPage = 50 } = {}) {
+    try {
+        const params = { period, status, page, per_page: perPage };
+        if (operatorId) params.operator_id = operatorId;
+        const res = await api.get("/admin/ai/recordings", { params });
+        return {
+            total: res.data?.total ?? 0,
+            counts: res.data?.counts || {},
+            recordings: res.data?.recordings || [],
+        };
+    } catch (error) {
+        toast.error(errorMessage(error, "Qo‘ng‘iroqlarni olishda xatolik"));
+        return null;
+    }
+}
+
+// 🤖 Bitta audioni hozir tahlil qilish — POST /admin/ai/recordings/<call_history_id>/analyze
+// Server fonda ishlaydi: natijani getAnalysisById() bilan so'rab turish kerak.
+export async function analyzeRecording(callHistoryId) {
+    try {
+        const res = await api.post(`/admin/ai/recordings/${callHistoryId}/analyze`);
+        return res.data?.analysis || null;
+    } catch (error) {
+        toast.error(errorMessage(error, "Tahlilni boshlab bo‘lmadi"));
+        return null;
+    }
+}
+
 // 📉 Past ballar — GET /admin/ai/low-scores?below=&period=&with_transcript=
 // withTranscript=true bo'lsa javobda analyses[].transcript ham keladi —
 // modalda ko'rsatish uchun ikkinchi so'rov kerak bo'lmaydi. Backendda default o'chiq.
@@ -115,6 +146,21 @@ export function scoreClass(score) {
     if (score >= 80) return "ai-score--good";
     if (score >= 50) return "ai-score--mid";
     return "ai-score--bad";
+}
+
+// Qo'ng'iroq vaqti: called_at (ATS, UTC "Z" bilan) — created_at esa navbatga qo'yilgan vaqt
+export function formatCallDate(item) {
+    const value = item?.called_at || item?.created_at;
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return "—";
+    const two = (n) => String(n).padStart(2, "0");
+    return `${two(date.getDate())}.${two(date.getMonth() + 1)}.${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+// 95 → "1:35"
+export function formatDuration(seconds) {
+    if (seconds == null) return "—";
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 // status → foydalanuvchiga ko'rsatiladigan holat

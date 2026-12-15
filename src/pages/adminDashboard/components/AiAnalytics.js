@@ -5,15 +5,19 @@ import {
     getAiInsights,
     getAnalysisById,
     scoreClass,
+    formatCallDate,
+    formatDuration,
     CRITERIA_LABELS,
 } from "../../../api/aiService";
 import CallAnalysisCard from "../../../components/CallAnalysisCard";
+import AiRecordings from "./AiRecordings";
 import PeriodFilter from "./PeriodFilter";
 import styles from "../styles.module.css";
 import "./analytics.css";
 import "../../../components/ai.css";
 
 const TABS = [
+    { key: "all", label: "🎧 Barcha qo‘ng‘iroqlar" },
     { key: "operators", label: "🏆 Reyting" },
     { key: "low", label: "📉 Past ballar" },
     { key: "insights", label: "💡 Insight" },
@@ -23,7 +27,7 @@ const TABS = [
 // ⚠️ Serverda AI_ANALYSIS_ENABLED=0 bo'lsa endpointlar bo'sh javob qaytaradi.
 export default function AiAnalytics() {
     const [period, setPeriod] = useState("month");
-    const [tab, setTab] = useState("operators");
+    const [tab, setTab] = useState("all");
 
     const [operators, setOperators] = useState(null);
     const [low, setLow] = useState(null);
@@ -36,6 +40,7 @@ export default function AiAnalytics() {
     const [selectedLoading, setSelectedLoading] = useState(false);
 
     useEffect(() => {
+        if (tab === "all") return undefined;      // ro'yxatni AiRecordings o'zi yuklaydi
         let cancelled = false;
         (async () => {
             setLoading(true);
@@ -73,9 +78,7 @@ export default function AiAnalytics() {
 
     const empty = (
         <p className="analytics-empty">
-            Hozircha ma'lumot yo‘q
-            <br />
-            <small>Serverda AI tahlili yoqilmagan bo‘lishi mumkin (AI_ANALYSIS_ENABLED=0)</small>
+            Tanlangan davrda ma'lumot yo‘q
         </p>
     );
 
@@ -101,6 +104,9 @@ export default function AiAnalytics() {
                     </button>
                 ))}
             </div>
+
+            {/* 🎧 Har bir audio va uning to'liq tahlili */}
+            {tab === "all" && <AiRecordings period={period} />}
 
             {/* 🏆 Operatorlar reytingi */}
             {tab === "operators" && (
@@ -187,6 +193,7 @@ export default function AiAnalytics() {
                                         <th>Ball</th>
                                         <th>Operator</th>
                                         <th>Sana</th>
+                                        <th>Davomiyligi</th>
                                         <th>Asosiy kamchilik</th>
                                         <th>Amal</th>
                                     </tr>
@@ -200,15 +207,10 @@ export default function AiAnalytics() {
                                                 </span>
                                             </td>
                                             <td className={styles.managerName}>{a.operator || "—"}</td>
+                                            <td>{formatCallDate(a)}</td>
                                             <td>
-                                                {a.created_at
-                                                    ? new Date(a.created_at).toLocaleString("uz-UZ", {
-                                                        day: "2-digit",
-                                                        month: "2-digit",
-                                                        hour: "2-digit",
-                                                        minute: "2-digit",
-                                                    })
-                                                    : "—"}
+                                                {formatDuration(a.duration)}
+                                                {a.short && <span className="ai-tag ai-short">qisqa</span>}
                                             </td>
                                             <td>{a.weaknesses?.[0] || "—"}</td>
                                             <td>
