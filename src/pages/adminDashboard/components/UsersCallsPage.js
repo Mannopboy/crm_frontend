@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { getUserCallLeads } from "../../../api/leadService";
+import { scoreClass } from "../../../api/aiService";
 import MonthSelect from "./MonthSelect";
+import RecordingModal from "./RecordingModal";
 import styles from "./calls.module.css";
 
 // Maxsus bo'limlar (voronka bosqichlaridan tashqari)
@@ -29,6 +31,25 @@ function matches(lead, section) {
     return lead.stage === section;
 }
 
+// Audio ostidagi tugma: AI bali (yoki holati) — bosilsa to'liq tahlil ochiladi
+function AiButton({ recording, onClick }) {
+    const scored = recording.status === "analyzed";
+    const label = scored
+        ? "AI tahlili"
+        : recording.status === "failed" ? "AI baho qo‘ya olmadi" : "AI tahlil qilinmagan";
+    return (
+        <button type="button" className={styles.aiButton} onClick={onClick}>
+            {scored ? (
+                <span className={`ai-score ${styles.aiScore} ${scoreClass(recording.total_score)}`}>
+                    {recording.total_score ?? "—"}
+                </span>
+            ) : "🤖"}
+            {label}
+            {recording.short && <span className="ai-tag">qisqa</span>}
+        </button>
+    );
+}
+
 export default function UserCallsPage() {
     const { userId } = useParams();
     const navigate = useNavigate();
@@ -39,6 +60,7 @@ export default function UserCallsPage() {
     const [section, setSection] = useState("");
     const [data, setData] = useState({ leads: [], stages: [], summary: null });
     const [loading, setLoading] = useState(true);
+    const [selected, setSelected] = useState(null);      // AI tahlili ochilgan audio
 
     useEffect(() => {
         let cancelled = false;
@@ -58,6 +80,17 @@ export default function UserCallsPage() {
         loadData();
         return () => { cancelled = true; };
     }, [userId, month]);
+
+    // Audio shu oynada tahlil qilindi — sahifani qayta yuklamasdan ballni yangilaymiz
+    const handleAnalyzed = (historyId, full) => {
+        const update = (call) => (call.recording?.call_history_id === historyId
+            ? { ...call, recording: { ...call.recording, ...full, operator: full.operator || call.recording.operator } }
+            : call);
+        setData((prev) => ({
+            ...prev,
+            leads: prev.leads.map((lead) => ({ ...lead, calls: (lead.calls || []).map(update) })),
+        }));
+    };
 
     const { leads, stages, summary } = data;
     const visible = useMemo(() => leads.filter((l) => matches(l, section)), [leads, section]);
@@ -197,6 +230,12 @@ export default function UserCallsPage() {
                                                                             src={c.audio}
                                                                         />
                                                                     )}
+                                                                    {c.recording && (
+                                                                        <AiButton
+                                                                            recording={c.recording}
+                                                                            onClick={() => setSelected(c.recording)}
+                                                                        />
+                                                                    )}
                                                                 </div>
 
                                                                 {i < lead.calls.length - 1 && (
@@ -217,6 +256,15 @@ export default function UserCallsPage() {
                         </div>
                     )}
                 </>
+            )}
+
+            {selected && (
+                <RecordingModal
+                    key={selected.call_history_id}
+                    recording={selected}
+                    onClose={() => setSelected(null)}
+                    onAnalyzed={(full) => handleAnalyzed(selected.call_history_id, full)}
+                />
             )}
         </div>
     );

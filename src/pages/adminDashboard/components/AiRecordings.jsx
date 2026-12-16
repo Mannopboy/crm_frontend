@@ -1,23 +1,17 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-    analyzeRecording,
     formatCallDate,
     formatDuration,
     getAiOperators,
     getAiRecordings,
-    getAnalysisById,
     scoreClass,
 } from "../../../api/aiService";
-import CallAnalysisCard from "../../../components/CallAnalysisCard";
-import { toast } from "../../../utils/toast";
+import RecordingModal, { recordingSummary } from "./RecordingModal";
 import styles from "../styles.module.css";
 import "./analytics.css";
-import "./operators-manage.css";
 import "../../../components/ai.css";
 
 const PER_PAGE = 50;
-const POLL_MS = 4000;
-const POLL_LIMIT_MS = 5 * 60 * 1000;
 
 const STATUSES = [
     { key: "all", label: "Hammasi" },
@@ -33,12 +27,6 @@ function scoreText(item) {
     return item.status === "failed" ? "!" : "—";
 }
 
-function summaryText(item) {
-    if (item.status === "analyzed") return item.summary || "—";
-    if (item.status === "failed") return item.error || "Baho qo‘yilmadi";
-    return "Hali tahlil qilinmagan";
-}
-
 // 🎧 Har bir yozib olingan qo'ng'iroq va uning to'liq AI tahlili (/admin/ai → birinchi bo'lim)
 export default function AiRecordings({ period }) {
     const [status, setStatus] = useState("all");
@@ -48,10 +36,7 @@ export default function AiRecordings({ period }) {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    const [selected, setSelected] = useState(null);      // ro'yxatdagi qator + (kelgach) to'liq tahlil
-    const [detail, setDetail] = useState("idle");        // idle | loading | starting | running
-    const selectedId = useRef(null);
-    selectedId.current = selected?.call_history_id ?? null;
+    const [selected, setSelected] = useState(null);
 
     useEffect(() => {
         getAiOperators("all").then((list) => setOperators(list || []));
@@ -76,64 +61,6 @@ export default function AiRecordings({ period }) {
             cancelled = true;
         };
     }, [load]);
-
-    // Boshqa qo'ng'iroq ochilgan yoki oyna yopilgan bo'lsa kechikkan javob e'tiborsiz qoladi
-    const merge = (historyId, full) => {
-        if (full && selectedId.current === historyId) setSelected((prev) => ({ ...prev, ...full }));
-    };
-
-    const open = async (item) => {
-        setSelected(item);
-        setDetail("idle");
-        if (item.status !== "analyzed") return;
-        setDetail("loading");
-        const full = await getAnalysisById(item.id);
-        if (selectedId.current !== item.call_history_id) return;
-        merge(item.call_history_id, full);
-        setDetail("idle");
-    };
-
-    const close = () => {
-        setSelected(null);
-        setDetail("idle");
-    };
-
-    const analyzeNow = async () => {
-        const historyId = selected.call_history_id;
-        setDetail("starting");
-        const started = await analyzeRecording(historyId);
-        if (selectedId.current !== historyId) return;
-        if (!started) {
-            setDetail("idle");
-            return;
-        }
-        merge(historyId, { ...started, operator: started.operator || selected.operator });
-        setDetail("running");
-    };
-
-    // Server fonda tahlil qilyapti — tugaguncha holatini so'rab turamiz
-    const runningId = detail === "running" ? selected?.id : null;
-    const runningStatus = selected?.status;
-    useEffect(() => {
-        if (!runningId) return undefined;
-        if (runningStatus === "analyzed" || runningStatus === "failed") {
-            setDetail("idle");
-            load().then((res) => res && setData(res));
-            return undefined;
-        }
-        const historyId = selectedId.current;
-        const startedAt = Date.now();
-        const timer = setInterval(async () => {
-            if (Date.now() - startedAt > POLL_LIMIT_MS) {
-                setDetail("idle");
-                toast.error("Tahlil cho‘zilib ketdi — birozdan keyin qayta oching");
-                return;
-            }
-            const full = await getAnalysisById(runningId);
-            if (full?.status === "analyzed" || full?.status === "failed") merge(historyId, full);
-        }, POLL_MS);
-        return () => clearInterval(timer);
-    }, [runningId, runningStatus, load]);
 
     const choose = (setter) => (value) => {
         setter(value);
@@ -219,10 +146,10 @@ export default function AiRecordings({ period }) {
                                             {item.short && <span className="ai-tag ai-short">qisqa</span>}
                                         </td>
                                         <td>
-                                            <span className="ai-cell-summary">{summaryText(item)}</span>
+                                            <span className="ai-cell-summary">{recordingSummary(item)}</span>
                                         </td>
                                         <td>
-                                            <button className={styles.viewButton} onClick={() => open(item)} type="button">
+                                            <button className={styles.viewButton} onClick={() => setSelected(item)} type="button">
                                                 Batafsil
                                             </button>
                                         </td>
@@ -249,53 +176,12 @@ export default function AiRecordings({ period }) {
             </div>
 
             {selected && (
-                <div className="op-modal-overlay" onClick={close}>
-                    <div
-                        className="op-modal op-modal--wide"
-                        role="dialog"
-                        aria-label="Qo‘ng‘iroq tahlili"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <h3 className="op-modal__title">🤖 {selected.lead?.name || selected.phone || "Qo‘ng‘iroq"}</h3>
-                        {detail === "loading" ? (
-                            <p className="analytics-loading">⏳ Yuklanmoqda...</p>
-                        ) : selected.status === "analyzed" ? (
-                            <CallAnalysisCard
-                                key={selected.id}
-                                analysis={selected}
-                                defaultOpen
-                                transcriptOpen
-                                onChanged={close}
-                            />
-                        ) : (
-                            <>
-                                <p className="ai-note">
-                                    {selected.operator || "—"} · {formatCallDate(selected)} · {formatDuration(selected.duration)}
-                                </p>
-                                <audio className="ai-audio" controls src={selected.audio_url}>
-                                    Brauzeringiz audio'ni qo‘llab-quvvatlamaydi
-                                </audio>
-                                {detail === "starting" || detail === "running" ? (
-                                    <p className="ai-note" role="status" style={{ marginTop: 12 }}>
-                                        ⏳ AI tinglayapti. Odatda bir daqiqagacha, uzun suhbatda ko‘proq vaqt oladi
-                                    </p>
-                                ) : (
-                                    <>
-                                        <p className="ai-note" style={{ margin: "12px 0" }}>{summaryText(selected)}</p>
-                                        <button className="ai-btn" onClick={analyzeNow} type="button">
-                                            🤖 {selected.status === "failed" ? "Qayta tahlil qilish" : "Hozir tahlil qilish"}
-                                        </button>
-                                    </>
-                                )}
-                            </>
-                        )}
-                        <div className="op-modal__actions">
-                            <button className="op-btn-cancel" onClick={close} type="button">
-                                Yopish
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <RecordingModal
+                    key={selected.call_history_id}
+                    recording={selected}
+                    onClose={() => setSelected(null)}
+                    onAnalyzed={() => load().then((res) => res && setData(res))}
+                />
             )}
         </>
     );
