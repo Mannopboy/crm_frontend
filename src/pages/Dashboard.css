@@ -332,6 +332,44 @@
 
 /* — Lead action buttons — */
 /* 🌡️ Issiq/sovuq select — operator kartasida */
+.lead-ai {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #eef4ff;
+  border: 1px dashed #7c9cf5;
+  font-size: 13px;
+}
+
+.lead-ai__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.lead-ai__accept,
+.lead-ai__dismiss {
+  border: none;
+  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lead-ai__accept {
+  background: #2e7d32;
+  color: #fff;
+}
+
+.lead-ai__dismiss {
+  background: #e0e0e0;
+  color: #444;
+}
+
 .lead-temp {
   display: flex;
   align-items: center;

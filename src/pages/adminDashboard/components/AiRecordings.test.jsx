@@ -1,7 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import AiRecordings from "./AiRecordings";
-import { analyzeRecording, getAiOperators, getAiRecordings, getAnalysisById } from "../../../api/aiService";
+import { analyzeCall, analyzeRecording, getAiOperators, getAiRecordings, getAnalysisById } from "../../../api/aiService";
 
 jest.mock("../../../api/aiService", () => ({
     ...jest.requireActual("../../../api/aiService"),
@@ -9,6 +9,7 @@ jest.mock("../../../api/aiService", () => ({
     getAiOperators: jest.fn(),
     getAnalysisById: jest.fn(),
     analyzeRecording: jest.fn(),
+    analyzeCall: jest.fn(),
 }));
 jest.mock("../../../api/api", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
 
@@ -36,7 +37,7 @@ const openRow = async (name) => {
 
 describe("AiRecordings", () => {
     beforeEach(() => {
-        [getAiRecordings, getAiOperators, getAnalysisById, analyzeRecording].forEach((f) => f.mockReset());
+        [getAiRecordings, getAiOperators, getAnalysisById, analyzeRecording, analyzeCall].forEach((f) => f.mockReset());
         getAiRecordings.mockResolvedValue(list([GOOD, OLD, FAILED]));
         getAiOperators.mockResolvedValue([{ id: 9, name: "Diyora Z" }]);
         getAnalysisById.mockResolvedValue(FULL);
@@ -118,5 +119,20 @@ describe("AiRecordings", () => {
         const dialog = await openRow(/Hali tahlil qilinmagan/);
         fireEvent.click(within(dialog).getByRole("button", { name: /Hozir tahlil qilish/ }));
         expect(await within(dialog).findByRole("button", { name: /Hozir tahlil qilish/ })).toBeInTheDocument();
+    });
+    it("📱 Telefon yozuvlari alohida ro'yxatda, tahlil call_id bo'yicha boshlanadi", async () => {
+        const PHONE = { ...OLD, call_history_id: null, call_id: 77, source: "phone_recorder", operator: "Ali V",
+                        lead: { id: 3, name: "Telefon mijoz" }, audio_url: "https://crm/api/calls/77/audio/file?exp=1&sig=x" };
+        getAiRecordings.mockImplementation(async ({ source }) => (source === "phone" ? list([PHONE]) : list([GOOD])));
+        analyzeCall.mockResolvedValue({ ...PHONE, id: 9, status: "pending" });
+        render(<AiRecordings period="month" />);
+        await screen.findByRole("row", { name: /Aziz ota/ });
+        expect(screen.getByRole("button", { name: "📞 ATS" })).toHaveAttribute("aria-pressed", "true");
+        fireEvent.click(screen.getByRole("button", { name: "📱 Telefon" }));
+        await waitFor(() => expect(getAiRecordings).toHaveBeenLastCalledWith(expect.objectContaining({ source: "phone", page: 1 })));
+        const dialog = await openRow(/Telefon mijoz/);
+        fireEvent.click(within(dialog).getByRole("button", { name: /Hozir tahlil qilish/ }));
+        await waitFor(() => expect(analyzeCall).toHaveBeenCalledWith(77));
+        expect(analyzeRecording).not.toHaveBeenCalled();
     });
 });

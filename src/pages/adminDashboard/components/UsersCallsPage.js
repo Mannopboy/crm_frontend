@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { getUserCallLeads } from "../../../api/leadService";
-import { scoreClass } from "../../../api/aiService";
+import { recordingKey, scoreClass } from "../../../api/aiService";
 import MonthSelect from "./MonthSelect";
 import RecordingModal from "./RecordingModal";
 import styles from "./calls.module.css";
@@ -82,8 +82,8 @@ export default function UserCallsPage() {
     }, [userId, month]);
 
     // Audio shu oynada tahlil qilindi — sahifani qayta yuklamasdan ballni yangilaymiz
-    const handleAnalyzed = (historyId, full) => {
-        const update = (call) => (call.recording?.call_history_id === historyId
+    const handleAnalyzed = (key, full) => {
+        const update = (call) => (call.recording && recordingKey(call.recording) === key
             ? { ...call, recording: { ...call.recording, ...full, operator: full.operator || call.recording.operator } }
             : call);
         setData((prev) => ({
@@ -223,6 +223,11 @@ export default function UserCallsPage() {
                                                                         <span className={styles.callComment}>💬 {c.comment}</span>
                                                                     )}
 
+                                                                    {c.source === "phone_recorder" && (
+                                                                        <span className={styles.callMeta} title="Admin telefonidan yozib olingan">
+                                                                            📱 Telefon yozuvi
+                                                                        </span>
+                                                                    )}
                                                                     {c.audio && (
                                                                         <audio
                                                                             controls
@@ -260,10 +265,10 @@ export default function UserCallsPage() {
 
             {selected && (
                 <RecordingModal
-                    key={selected.call_history_id}
+                    key={recordingKey(selected)}
                     recording={selected}
                     onClose={() => setSelected(null)}
-                    onAnalyzed={(full) => handleAnalyzed(selected.call_history_id, full)}
+                    onAnalyzed={(full) => handleAnalyzed(recordingKey(selected), full)}
                 />
             )}
         </div>

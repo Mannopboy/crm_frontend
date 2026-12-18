@@ -41,6 +41,8 @@ export default function LeadCardItem({
     onDidNotCome,
     onContract,
     onTemperature,
+    onAcceptSuggestion,
+    onDismissSuggestion,
 }) {
     const code = S.codeOf(filter);
 
@@ -85,6 +87,36 @@ export default function LeadCardItem({
                         <option value="issiq">🔥 Issiq</option>
                         <option value="sovuq">❄️ Sovuq</option>
                     </select>
+                </div>
+            )}
+
+            {lead.ai_suggestion && (
+                // Telefon yozuvi yoki ATS qo'ng'irog'idan AI taklifi — operator tasdiqlaydi yoki rad etadi
+                <div
+                    className="lead-ai"
+                    title={lead.ai_suggestion.summary || ""}
+                    draggable
+                    onDragStart={(e) => e.stopPropagation()}
+                >
+                    <span className="lead-ai__text">
+                        🤖 AI taklifi: <strong>{lead.ai_suggestion.name}</strong>
+                    </span>
+                    <button
+                        type="button"
+                        className="lead-ai__accept"
+                        title="Qabul qilish"
+                        onClick={() => onAcceptSuggestion?.(lead)}
+                    >
+                        ✓
+                    </button>
+                    <button
+                        type="button"
+                        className="lead-ai__dismiss"
+                        title="Rad etish"
+                        onClick={() => onDismissSuggestion?.(lead)}
+                    >
+                        ✕
+                    </button>
                 </div>
             )}
 

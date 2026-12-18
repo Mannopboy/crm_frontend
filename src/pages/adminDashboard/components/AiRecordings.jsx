@@ -4,6 +4,7 @@ import {
     formatDuration,
     getAiOperators,
     getAiRecordings,
+    recordingKey,
     scoreClass,
 } from "../../../api/aiService";
 import RecordingModal, { recordingSummary } from "./RecordingModal";
@@ -22,6 +23,11 @@ const STATUSES = [
 
 const DIRECTIONS = { in: "Kiruvchi", out: "Chiquvchi" };
 
+const SOURCES = [
+    { key: "ats", label: "📞 ATS" },
+    { key: "phone", label: "📱 Telefon" },
+];
+
 function scoreText(item) {
     if (item.status === "analyzed") return item.total_score ?? "—";
     return item.status === "failed" ? "!" : "—";
@@ -29,6 +35,7 @@ function scoreText(item) {
 
 // 🎧 Har bir yozib olingan qo'ng'iroq va uning to'liq AI tahlili (/admin/ai → birinchi bo'lim)
 export default function AiRecordings({ period }) {
+    const [source, setSource] = useState("ats");
     const [status, setStatus] = useState("all");
     const [operatorId, setOperatorId] = useState("");
     const [operators, setOperators] = useState([]);
@@ -45,8 +52,8 @@ export default function AiRecordings({ period }) {
     useEffect(() => setPage(1), [period]);
 
     const load = useCallback(
-        () => getAiRecordings({ period, status, operatorId, page, perPage: PER_PAGE }),
-        [period, status, operatorId, page]
+        () => getAiRecordings({ period, status, operatorId, page, perPage: PER_PAGE, source }),
+        [period, status, operatorId, page, source]
     );
 
     useEffect(() => {
@@ -73,6 +80,18 @@ export default function AiRecordings({ period }) {
     return (
         <>
             <div className="ai-toolbar">
+                {SOURCES.map((s) => (
+                    <button
+                        key={s.key}
+                        type="button"
+                        aria-pressed={source === s.key}
+                        className={`ai-tab ${source === s.key ? "is-active" : ""}`}
+                        onClick={() => choose(setSource)(s.key)}
+                    >
+                        {s.label}
+                    </button>
+                ))}
+                <span className="ai-toolbar__sep" aria-hidden="true" />
                 {STATUSES.map((s) => (
                     <button
                         key={s.key}
@@ -122,7 +141,7 @@ export default function AiRecordings({ period }) {
                                 </thead>
                                 <tbody>
                                 {rows.map((item) => (
-                                    <tr key={item.call_history_id}>
+                                    <tr key={recordingKey(item)}>
                                         <td>
                                             <span
                                                 className={`ai-score ${scoreClass(
@@ -177,7 +196,7 @@ export default function AiRecordings({ period }) {
 
             {selected && (
                 <RecordingModal
-                    key={selected.call_history_id}
+                    key={recordingKey(selected)}
                     recording={selected}
                     onClose={() => setSelected(null)}
                     onAnalyzed={() => load().then((res) => res && setData(res))}

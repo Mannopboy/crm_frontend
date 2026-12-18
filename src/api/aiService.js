@@ -62,9 +62,11 @@ export async function getAiOperators(period = "all") {
 // 🎧 Barcha audiolar va tahlili — GET /admin/ai/recordings
 // status: all | analyzed | waiting (navbatda yoki tahlil qilinmagan) | failed.
 // Transkript ro'yxatda kelmaydi — to'liq tahlil getAnalysisById() bilan olinadi.
-export async function getAiRecordings({ period = "all", status = "all", operatorId, page = 1, perPage = 50 } = {}) {
+// source: ats (default) | phone — admin mobil ilovasi yuklagan telefon yozuvlari
+export async function getAiRecordings({ period = "all", status = "all", operatorId, page = 1, perPage = 50, source = "ats" } = {}) {
     try {
         const params = { period, status, page, per_page: perPage };
+        if (source !== "ats") params.source = source;
         if (operatorId) params.operator_id = operatorId;
         const res = await api.get("/admin/ai/recordings", { params });
         return {
@@ -89,6 +91,20 @@ export async function analyzeRecording(callHistoryId) {
         return null;
     }
 }
+
+// 📱 Telefon yozuvini hozir tahlil qilish — POST /admin/ai/calls/<call_id>/analyze
+export async function analyzeCall(callId) {
+    try {
+        const res = await api.post(`/admin/ai/calls/${callId}/analyze`);
+        return res.data?.analysis || null;
+    } catch (error) {
+        toast.error(errorMessage(error, "Tahlilni boshlab bo‘lmadi"));
+        return null;
+    }
+}
+
+// Ro'yxatdagi yozuvning barqaror kaliti: ATS — call_history_id, telefon yozuvi — call_id
+export const recordingKey = (item) => (item?.call_history_id ? `h${item.call_history_id}` : `c${item?.call_id}`);
 
 // 📉 Past ballar — GET /admin/ai/low-scores?below=&period=&with_transcript=
 // withTranscript=true bo'lsa javobda analyses[].transcript ham keladi —

@@ -27,7 +27,9 @@ export const toast = {
 // Axios xatosidan foydalanuvchiga ko'rsatiladigan matnni ajratib olamiz.
 export function errorMessage(error, fallback = "Xatolik yuz berdi") {
     const status = error?.response?.status;
-    const serverMsg = error?.response?.data?.message || error?.response?.data?.error;
+    const data = error?.response?.data;
+    // Eski API — message/error, kontaktlar/mobil API (ADR-008) — msg
+    const serverMsg = data?.message || data?.error || data?.msg;
     if (serverMsg) return serverMsg;
     if (status === 401) return "Sessiya tugadi, qayta kiring";
     if (status === 403) return "Ruxsat yo'q (403)";

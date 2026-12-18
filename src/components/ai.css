@@ -316,6 +316,13 @@
     white-space: nowrap;
 }
 
+.ai-toolbar__sep {
+  width: 1px;
+  align-self: stretch;
+  background: #d0d5dd;
+  margin: 0 4px;
+}
+
 .ai-toolbar {
     display: flex;
     flex-wrap: wrap;

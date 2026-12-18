@@ -178,6 +178,17 @@ export async function changeFilter(filter_id, user_lead_id, date, before_date, c
     return res.data;
 }
 
+// 🤖 AI taklifi (ADR-008): qabul qilish — status «qo'lda» bo'ladi; rad etish — taklif o'chadi
+export async function acceptAiSuggestion(user_lead_id, comment) {
+    const res = await api.post(`/contacts/${user_lead_id}/accept-suggestion`, comment ? { comment } : {});
+    return res.data;
+}
+
+export async function dismissAiSuggestion(user_lead_id) {
+    const res = await api.post(`/contacts/${user_lead_id}/dismiss-suggestion`);
+    return res.data;
+}
+
 // ☎️ QO‘NG‘IROQ QILISH
 export async function makeCall(user_lead_id) {
     const res = await api.post("/call", { user_lead_id });

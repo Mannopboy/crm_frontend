@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { analyzeRecording, formatCallDate, formatDuration, getAnalysisById } from "../../../api/aiService";
+import { analyzeCall, analyzeRecording, formatCallDate, formatDuration, getAnalysisById } from "../../../api/aiService";
 import CallAnalysisCard from "../../../components/CallAnalysisCard";
 import { toast } from "../../../utils/toast";
 import "./analytics.css";
@@ -20,7 +20,7 @@ export function recordingSummary(item) {
 
 // 🤖 Bitta audioning to'liq tahlili — «AI tahlil» va «Qo'ng'iroqlar» sahifalarida bir xil oyna.
 // recording — /admin/ai/recordings qatori (yoki /call_statistics dagi calls[].recording).
-// Boshqa audio ochilganda key={call_history_id} bilan yangidan yaratilsin.
+// Boshqa audio ochilganda key={recordingKey(item)} bilan yangidan yaratilsin.
 export default function RecordingModal({ recording, onClose, onAnalyzed }) {
     const [item, setItem] = useState(recording);
     const [state, setState] = useState(recording.status === "analyzed" ? "loading" : "idle"); // loading | idle | starting | running
@@ -48,7 +48,8 @@ export default function RecordingModal({ recording, onClose, onAnalyzed }) {
 
     const analyzeNow = async () => {
         setState("starting");
-        const started = await analyzeRecording(item.call_history_id);
+        // ATS yozuvi — call_history_id, telefon yozuvi (mobil ilova) — call_id
+        const started = item.call_history_id ? await analyzeRecording(item.call_history_id) : await analyzeCall(item.call_id);
         if (!alive.current) return;
         if (!started) {
             setState("idle");

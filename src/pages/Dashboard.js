@@ -16,6 +16,8 @@ import {
     deleteLead,
     logoutUser,
     setLeadTemperature,
+    acceptAiSuggestion,
+    dismissAiSuggestion,
 } from "../api/leadService";
 import { disconnectSse } from "../api/sseClient";
 import { getStoredUser } from "../utils/auth";
@@ -391,6 +393,32 @@ export default function Dashboard() {
         }
     };
 
+    // 🤖 AI taklifini qabul qilish. «Sifatsiz» uchun sabab kerak — odatdagi oyna AI xulosasi bilan ochiladi
+    const handleAcceptSuggestion = async (lead) => {
+        const suggestion = lead.ai_suggestion;
+        if (!suggestion) return;
+        if (suggestion.code === S.BAD) {
+            setSifatsiz({ lead, comment: suggestion.summary || "", error: "" });
+            return;
+        }
+        try {
+            await acceptAiSuggestion(lead.id);
+            toast.success(`Status: ${suggestion.name}`);
+            await loadAll();
+        } catch (err) {
+            toast.error(errorMessage(err, "AI taklifini qabul qilib bo‘lmadi"));
+        }
+    };
+
+    const handleDismissSuggestion = async (lead) => {
+        try {
+            await dismissAiSuggestion(lead.id);
+            await loadAll();
+        } catch (err) {
+            toast.error(errorMessage(err, "AI taklifini o‘chirib bo‘lmadi"));
+        }
+    };
+
     // ↩️ Sifatsiz leadni tanlangan filterga qaytarish
     const handleRestoreSifatsiz = async (lead, filter) => {
         try {
@@ -544,6 +572,8 @@ export default function Dashboard() {
                                             onDidNotCome={(l) => openDateModal("didNotCome", l)}
                                             onContract={handleContractClick}
                                             onTemperature={handleSetTemperature}
+                                            onAcceptSuggestion={handleAcceptSuggestion}
+                                            onDismissSuggestion={handleDismissSuggestion}
                                         />
                                     ))}
                                     {list.length === 0 && <p className="empty">Lead yo‘q</p>}
