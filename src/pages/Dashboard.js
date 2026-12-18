@@ -31,43 +31,71 @@ import ProfileModal from "../components/dashboard/ProfileModal";
 import LeaderboardModal from "../components/dashboard/LeaderboardModal";
 import LeadFormModal from "../components/dashboard/LeadFormModal";
 import ReassignListModal from "../components/dashboard/ReassignListModal";
+import * as S from "../utils/statuses";
 import "../pages/Dashboard.css";
 
-// Sana so'raydigan modallarning sozlamalari.
-// filterKey — filter nomidan qidiriladigan bo'lak (id qattiq yozilmaydi).
+// Sana so'raydigan modallarning sozlamalari. code — status kodi (utils/statuses.js), nom yoki id qattiq yozilmaydi.
 const DATE_MODALS = {
     recall: {
         title: "📅 Qayta qo‘ng‘iroq vaqtini belgilang",
-        filterKey: "hozir vaqtim yo'q",
+        code: S.NO_TIME,
         withBefore: false,
     },
     coming: {
         title: "📅 Lead keladigan vaqtni belgilang",
-        filterKey: "keladi",
+        code: S.WILL_VISIT,
         withBefore: true,
     },
     thinking: {
         title: "🧠 Lead o‘ylab ko‘radi — vaqtni tanlang",
-        filterKey: "o'ylab ko'radi",
+        code: S.WILL_CALL,
         withBefore: true,
     },
     contract: {
         title: "📄 Shartnoma qiladi — vaqtni belgilang",
         dateLabel: "📅 Shartnoma sanasi",
-        filterKey: "shartnoma qiladi",
+        code: S.CONTRACT,
         withBefore: true,
     },
     didNotCome: {
         title: "❌ Kelmadi — yangi sanalarni belgilang",
         dateLabel: "📅 Qayta keladigan sana",
-        filterKey: "keladi",
+        code: S.WILL_VISIT,
         withBefore: true,
+    },
+    scheduled: {
+        title: "📞 Mijoz aytgan qo‘ng‘iroq vaqti",
+        dateLabel: "📅 Qachon qo‘ng‘iroq qilinadi",
+        code: S.SCHEDULED,
+        withBefore: false,
+    },
+    waitingGroup: {
+        title: "👥 Guruh kutmoqda — qachon qo‘ng‘iroq qilinadi?",
+        dateLabel: "📅 Guruh ochiladigan / qo‘ng‘iroq sanasi",
+        code: S.WAITING_GROUP,
+        withBefore: false,
+    },
+    trial: {
+        title: "🎒 Farzandi sinovda — keyingi qo‘ng‘iroq",
+        dateLabel: "📅 Sinovdan keyin qo‘ng‘iroq sanasi",
+        code: S.TRIAL,
+        withBefore: false,
     },
 };
 
+// Statusga sudralganda qaysi sana oynasi ochiladi
+const DROP_MODALS = {
+    [S.NO_TIME]: "recall",
+    [S.WILL_VISIT]: "coming",
+    [S.WILL_CALL]: "thinking",
+    [S.SCHEDULED]: "scheduled",
+    [S.WAITING_GROUP]: "waitingGroup",
+    [S.TRIAL]: "trial",
+};
+
 // "Yangi" filtrida issiq leadlar tepada tursin
-function sortByTemperature(list, filterName) {
-    if (!filterName?.toLowerCase().includes("yangi")) return list;
+function sortByTemperature(list, filter) {
+    if (S.codeOf(filter) !== S.NEW) return list;
     const temp = (lead) => {
         if (!lead.date) return 3;
         const diff = (Date.now() - new Date(lead.date).getTime()) / 60000;
@@ -121,13 +149,10 @@ export default function Dashboard() {
         (async () => setSources(await getSources()))();
     }, []);
 
-    const findFilter = (key) =>
-        filters.find((f) => f.name?.toLowerCase().includes(key.toLowerCase()));
-
-    const getLeadsForFilter = (filterId, filterName) => {
-        const group = leads.find((f) => f.filter_id === filterId);
+    const getLeadsForFilter = (filter) => {
+        const group = leads.find((f) => f.filter_id === filter.id);
         if (!group) return [];
-        return sortByTemperature(group.leads || [], filterName);
+        return sortByTemperature(group.leads || [], filter);
     };
 
     // ──────────────── Drag & drop ────────────────
@@ -141,22 +166,14 @@ export default function Dashboard() {
         const lead = draggedLead;
         setDraggedLead(null);
 
-        const name = filter.name?.toLowerCase() || "";
+        const code = S.codeOf(filter);
         try {
-            if (name.includes("hozir vaqtim yo'q")) {
-                await changeFilter(filter.id, lead.id);
-                openDateModal("recall", lead);
-            } else if (name.includes("keladi")) {
-                await changeFilter(filter.id, lead.id);
-                openDateModal("coming", lead);
-            } else if (name.includes("o'ylab ko'radi")) {
-                await changeFilter(filter.id, lead.id);
-                openDateModal("thinking", lead);
-            } else if (name.includes("shartnoma qiladi")) {
+            if (code === S.CONTRACT) {
                 // sanalar modalda tanlanadi va o'sha yerda yuboriladi
                 openDateModal("contract", lead);
             } else {
                 await changeFilter(filter.id, lead.id);
+                if (DROP_MODALS[code]) openDateModal(DROP_MODALS[code], lead);
             }
             await loadAll();
         } catch (err) {
@@ -167,9 +184,9 @@ export default function Dashboard() {
     const handleSaveDateModal = async () => {
         if (!dateModal) return;
         const config = DATE_MODALS[dateModal.kind];
-        const target = findFilter(config.filterKey);
+        const target = S.byCode(filters, config.code);
         if (!target) {
-            toast.error(`"${config.filterKey}" filtri topilmadi`);
+            toast.error("Bu status topilmadi — sahifani yangilang");
             return;
         }
         try {
@@ -193,19 +210,12 @@ export default function Dashboard() {
 
     // ──────────────── Lead amallari ────────────────
 
-    const handleCall = async (lead, filterName) => {
+    const handleCall = async (lead, filter) => {
         try {
-            const clean = (filterName || "").toLowerCase().trim();
             const callRes = await makeCall(lead.id);
 
-            // faqat telefon bilan bog'liq filtrlarda qo'ng'iroq sanaymiz
-            if (
-                clean.includes("telefon") ||
-                clean.includes("telifon") ||
-                clean.includes("o‘chiq") ||
-                clean.includes("o'chiq") ||
-                clean.includes("ko'tarmadi")
-            ) {
+            // faqat «Telefon o'chiq / Ko'tarmadi» da qo'ng'iroq sanaymiz (5 urinish)
+            if (S.codeOf(filter) === S.NO_ANSWER) {
                 const counter = await increaseCallNumber(lead.id);
                 setCallCounts((prev) => ({
                     ...prev,
@@ -362,8 +372,12 @@ export default function Dashboard() {
         }
         try {
             setSaving(true);
-            const target = filters.find((f) => f.name?.toLowerCase() === "sifatsiz");
-            const res = await changeFilter(target?.id ?? 7, sifatsiz.lead.id, null, null, comment);
+            const target = S.byCode(filters, S.BAD);
+            if (!target) {
+                setSifatsiz((s) => ({ ...s, error: "«Sifatsiz» statusi topilmadi — sahifani yangilang" }));
+                return;
+            }
+            const res = await changeFilter(target.id, sifatsiz.lead.id, null, null, comment);
             if (res?.status === false) {
                 setSifatsiz((s) => ({ ...s, error: res.message || "Sabab (izoh) kiriting" }));
                 return;
@@ -404,7 +418,7 @@ export default function Dashboard() {
     // 📤 Sifatsiz leadni boshqa operatorga YANGI lead bo'lib yuborish.
     // Avval "Yangi" filterga qaytaramiz (lead bizda ekan), keyin egasini almashtiramiz.
     const handleSendSifatsizToUser = async (lead, user) => {
-        const yangi = findFilter("yangi");
+        const yangi = S.byCode(filters, S.NEW);
         if (!yangi) {
             toast.error("\"Yangi\" filter topilmadi");
             return;
@@ -441,7 +455,7 @@ export default function Dashboard() {
                 toast.error(unc.message || "Shartnomani bekor qilishda xatolik");
                 return;
             }
-            if (!filter.name?.toLowerCase().includes("shartnoma")) {
+            if (S.codeOf(filter) !== S.CONTRACT) {
                 await changeFilter(filter.id, leadId);
             }
             toast.success("↩️ Lead qaytarildi");
@@ -499,10 +513,9 @@ export default function Dashboard() {
             <TodayRemindersCard />
 
             <div className="filters-row">
-                {filters
-                    .filter((f) => f.name?.toLowerCase() !== "sifatsiz")
+                {S.boardColumns(filters)
                     .map((f) => {
-                        const list = getLeadsForFilter(f.id, f.name);
+                        const list = getLeadsForFilter(f);
                         return (
                             <div
                                 key={f.id}
@@ -606,11 +619,7 @@ export default function Dashboard() {
                 <ReassignListModal
                     title="📄 Shartnoma qilgan leadlar"
                     leads={contractLeads}
-                    filters={filters.filter(
-                        (f) =>
-                            f.name?.toLowerCase() !== "sifatsiz" &&
-                            !f.name?.toLowerCase().includes("shartnoma")
-                    )}
+                    filters={S.boardColumns(filters).filter((f) => S.codeOf(f) !== S.CONTRACT)}
                     emptyText="Hozircha shartnoma qilgan lead yo‘q"
                     saving={saving}
                     onReassign={handleReassignContract}
@@ -622,7 +631,7 @@ export default function Dashboard() {
                 <ReassignListModal
                     title="🗑️ Sifatsiz leadlar"
                     leads={trashLeads}
-                    filters={filters.filter((f) => f.name?.toLowerCase() !== "sifatsiz")}
+                    filters={S.boardColumns(filters)}
                     emptyText="Hozircha sifatsiz lead yo‘q"
                     actionLabel="↩️ Qaytarish"
                     transferLabel="📤 Operatorga yuborish"

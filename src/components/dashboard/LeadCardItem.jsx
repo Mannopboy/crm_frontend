@@ -1,4 +1,5 @@
 import React from "react";
+import * as S from "../../utils/statuses";
 
 const DATE_OPTS = {
     day: "2-digit",
@@ -16,8 +17,8 @@ function fmt(value) {
 }
 
 // "Yangi" filtrida lead qanchalik "issiq" ekanini rang bilan ko'rsatamiz
-function temperatureClass(lead, filterName) {
-    if (!filterName?.toLowerCase().includes("yangi")) return "";
+function temperatureClass(lead, filter) {
+    if (S.codeOf(filter) !== S.NEW) return "";
     if (!lead.date) return "";
     const diffMinutes = (Date.now() - new Date(lead.date).getTime()) / 60000;
     if (diffMinutes < 15) return "lead-hot";
@@ -41,22 +42,21 @@ export default function LeadCardItem({
     onContract,
     onTemperature,
 }) {
-    const name = (filter?.name || "").toLowerCase();
+    const code = S.codeOf(filter);
 
-    const isPhoneFilter =
-        name.includes("telefon") || name.includes("telifon") || name.includes("ko'tarmadi");
-    const isComing = name.includes("keladi");
-    const isContract = name.includes("shartnoma qiladi");
-    const isThinking = name.includes("o'ylab ko'radi");
-    const isRecall = name.includes("hozir vaqtim yo'q") || isThinking;
-    const canTransfer = filter?.id === 1 || filter?.id === 2;
+    const isPhoneFilter = code === S.NO_ANSWER;
+    const isComing = code === S.WILL_VISIT;
+    const isContract = code === S.CONTRACT;
+    // Keyingi qo'ng'iroq sanasi ko'rinadigan bosqichlar
+    const isRecall = [S.NO_TIME, S.WILL_CALL, S.SCHEDULED, S.WAITING_GROUP, S.TRIAL].includes(code);
+    const canTransfer = code === S.NEW || code === S.NO_ANSWER;
 
-    // 🌡️ Issiq/sovuq select faqat shu 3 bosqichda ko'rinadi (backend ham shuni tekshiradi)
-    const showTemperature = isComing || isThinking || isContract;
+    // 🌡️ Issiq/sovuq select faqat qiziqish bosqichlarida ko'rinadi (backend ham shuni tekshiradi)
+    const showTemperature = S.TEMPERATURE.includes(code);
 
     return (
         <div
-            className={`lead-card ${temperatureClass(lead, filter?.name)}`}
+            className={`lead-card ${temperatureClass(lead, filter)}`}
             draggable
             onDragStart={() => onDragStart(lead)}
         >
@@ -91,7 +91,7 @@ export default function LeadCardItem({
             <div className="lead-actions">
                 {isPhoneFilter && <p className="call-count">📞 {callCount || 0}/5</p>}
 
-                <button onClick={() => onCall(lead, filter?.name)} title="Qo‘ng‘iroq">
+                <button onClick={() => onCall(lead, filter)} title="Qo‘ng‘iroq">
                     📞
                 </button>
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getFilters, getLeads, getContract } from "../api/leadService";
 import { toast, errorMessage } from "../utils/toast";
+import { BAD, byCode } from "../utils/statuses";
 import { useSseEvent } from "./useRealtime";
 
 // Operator dashboardining ma'lumot qatlami:
@@ -42,13 +43,9 @@ export function useLeads() {
                 return counts;
             });
 
-            // 🗑️ "Sifatsiz" leadlarni ajratamiz
-            const trashFilter = (leadsData || []).find(
-                (f) =>
-                    f.name?.toLowerCase().includes("sifatsiz") ||
-                    f.name?.toLowerCase().includes("trash") ||
-                    f.filter_id === 7
-            );
+            // 🗑️ "Sifatsiz" leadlarni ajratamiz (status kodi bo'yicha)
+            const bad = byCode(filtersData || [], BAD);
+            const trashFilter = bad ? (leadsData || []).find((f) => f.filter_id === bad.id) : null;
             setTrashLeads(trashFilter?.leads || []);
         } catch (err) {
             console.error("❌ loadAll xato:", err);

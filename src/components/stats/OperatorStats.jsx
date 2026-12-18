@@ -43,6 +43,9 @@ const STATUS_COLORS = {
     "O'ylab ko'radi": "#8b5cf6",
     "Shartnoma qiladi": "#14b8a6",
     "Sifatsiz": "#f43f5e",
+    "Jadval bo'yicha qo'ng'iroq": "#0ea5e9",
+    "Gennis — guruh kutmoqda": "#a855f7",
+    "Farzandi sinovda": "#22c55e",
 };
 
 const ATS_STATUS = {
