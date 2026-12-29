@@ -19,6 +19,7 @@ import {
     FileText,
     Thermometer,
     Trash2,
+    Wallet,
 } from "lucide-react"
 import { NavLink } from "react-router-dom"
 import styles from "./sidebar.module.css"
@@ -26,6 +27,7 @@ import styles from "./sidebar.module.css"
 const menuItems = [
     { icon: LayoutDashboard, label: "Dashboard", path: "/admin" },
     { icon: Users, label: "Operatorlar KPI", path: "/admin/operators" },
+    { icon: Wallet, label: "KPI hisobotlari", path: "/admin/kpi" },
     { icon: PieChart, label: "Manba tahlili", path: "/admin/sources" },
     { icon: BarChart3, label: "Qo'ng'iroq tahlili", path: "/admin/call-analytics" },
     { icon: GitBranch, label: "Voronka", path: "/admin/funnel" },

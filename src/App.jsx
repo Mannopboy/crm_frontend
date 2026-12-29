@@ -30,7 +30,9 @@ import AiAnalytics from "./pages/adminDashboard/components/AiAnalytics"
 import LeadTemperature from "./pages/adminDashboard/components/LeadTemperature"
 import BadLeads from "./pages/adminDashboard/components/BadLeads"
 import OperatorStatsAdmin from "./pages/adminDashboard/components/OperatorStatsAdmin"
+import KpiReports from "./pages/adminDashboard/components/KpiReports"
 import MyStats from "./pages/MyStats";
+import MyKpi from "./pages/MyKpi";
 import ToastHost from "./components/ToastHost";
 import { connectSse, disconnectSse } from "./api/sseClient";
 import { isAdmin, isAuthenticated } from "./utils/auth";
@@ -102,6 +104,16 @@ export default function App() {
                     }
                 />
 
+                {/* 💰 Operatorning o'z oylik KPI hisoboti */}
+                <Route
+                    path="/kpi"
+                    element={
+                        <PrivateRoute role="operator">
+                            <MyKpi />
+                        </PrivateRoute>
+                    }
+                />
+
                 {/* ADMIN ROUTES */}
                 <Route
                     path="/admin"
@@ -118,6 +130,7 @@ export default function App() {
                     <Route path="filters" element={<FiltersPage />} />
                     <Route path="operators" element={<OperatorsKPI />} />
                     <Route path="operators/:userId/stats" element={<OperatorStatsAdmin />} />
+                    <Route path="kpi" element={<KpiReports />} />
                     <Route path="sources" element={<SourcesAnalytics />} />
                     <Route path="call-analytics" element={<CallsAnalytics />} />
                     <Route path="funnel" element={<Funnel />} />

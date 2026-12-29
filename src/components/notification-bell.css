@@ -125,6 +125,10 @@
     border-left-color: #dc2626;
 }
 
+.notif__item--kpi {
+    border-left-color: #5b3bff;
+}
+
 .notif__item--before_date {
     border-left-color: #d97706;
 }

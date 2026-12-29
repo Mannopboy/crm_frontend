@@ -527,6 +527,9 @@ export default function Dashboard() {
                     <button className="contract-btn" onClick={() => navigate("/my-stats")}>
                         📊 Statistikam
                     </button>
+                    <button className="contract-btn" onClick={() => navigate("/kpi")}>
+                        💰 KPI
+                    </button>
                     <button className="contract-btn" onClick={() => setShowProfile(true)}>
                         👤 Profil
                     </button>
