@@ -1,15 +1,20 @@
 import React, { useEffect, useState } from "react";
 import { Server, Plus, Pencil } from "lucide-react";
-import { getSystems, createSystem, updateSystem } from "../../../api/leadService";
+import {
+    getSystems, createSystem, updateSystem, getRegistrationBranches, saveRegistrationBranch,
+} from "../../../api/leadService";
 import styles from "../styles.module.css";
 import "./analytics.css";
 import "./operators-manage.css";
 
-const EMPTY_FORM = { system_id: null, name: "", system: "", turon: false, gennis: false };
+const EMPTY_FORM = { system_id: null, name: "", system: "", turon: false, gennis: false, remote: "" };
+const BRANDS = { turon: "Turon", gennis: "Gennis" };
+const brandOf = (form) => (form.turon ? "turon" : form.gennis ? "gennis" : null); // backend tartibi bilan bir xil
 
 export default function SystemsManage() {
     const [systems, setSystems] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [links, setLinks] = useState({ branches: [], remote: {} }); // VZ-20: Turon/Gennis filiallari
 
     const [open, setOpen] = useState(false);
     const [isEdit, setIsEdit] = useState(false);
@@ -19,14 +24,23 @@ export default function SystemsManage() {
 
     const loadSystems = async () => {
         setLoading(true);
-        const list = await getSystems();
+        const [list, registration] = await Promise.all([getSystems(), getRegistrationBranches()]);
         setSystems(Array.isArray(list) ? list : []);
+        setLinks({ branches: registration?.branches || [], remote: registration?.remote || {} });
         setLoading(false);
     };
 
     useEffect(() => {
         loadSystems();
     }, []);
+
+    const branchOf = (id) => links.branches.find((b) => b.id === id);
+    const remoteName = (branch) => {
+        if (!branch?.remote_branch_id) return "—";
+        const found = (links.remote[branch.brand] || []).find((r) => r.id === branch.remote_branch_id);
+        return `${BRANDS[branch.brand]}: ${found?.name || `№${branch.remote_branch_id}`}`;
+    };
+    const remoteOptions = links.remote[brandOf(form)] || [];
 
     const openCreate = () => {
         setForm(EMPTY_FORM);
@@ -36,8 +50,12 @@ export default function SystemsManage() {
     };
 
     const openEdit = (s) => {
-        // GET /register turon/gennis bayroqlarini qaytarmaydi — tahrirlashda qayta belgilang
-        setForm({ system_id: s.id, name: s.name || "", system: s.system || "", turon: false, gennis: false });
+        const branch = branchOf(s.id);
+        setForm({
+            system_id: s.id, name: s.name || "", system: s.system || "",
+            turon: branch?.brand === "turon", gennis: branch?.brand === "gennis",
+            remote: branch?.remote_branch_id ? String(branch.remote_branch_id) : "",
+        });
         setIsEdit(true);
         setFormError("");
         setOpen(true);
@@ -45,7 +63,8 @@ export default function SystemsManage() {
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setForm({ ...form, [name]: type === "checkbox" ? checked : value });
+        // Brend almashsa, eski tizimning filial raqami tashlanadi
+        setForm({ ...form, ...(type === "checkbox" && { remote: "" }), [name]: type === "checkbox" ? checked : value });
         if (formError) setFormError("");
     };
 
@@ -62,7 +81,11 @@ export default function SystemsManage() {
         const payload = { name, system, turon: form.turon, gennis: form.gennis };
         if (isEdit) payload.system_id = form.system_id;
 
-        const res = isEdit ? await updateSystem(payload) : await createSystem(payload);
+        let res = isEdit ? await updateSystem(payload) : await createSystem(payload);
+        const remote = form.remote ? Number(form.remote) : null;
+        if (res?.status && isEdit && remote !== (branchOf(form.system_id)?.remote_branch_id ?? null)) {
+            res = await saveRegistrationBranch(form.system_id, remote);
+        }
         setSaving(false);
 
         if (res?.status) {
@@ -97,6 +120,7 @@ export default function SystemsManage() {
                                 <th>#</th>
                                 <th>Nom</th>
                                 <th>Kod</th>
+                                <th>O‘quvchi yuboriladigan filial</th>
                                 <th>Amal</th>
                             </tr>
                             </thead>
@@ -109,6 +133,7 @@ export default function SystemsManage() {
                                         {s.name}
                                     </td>
                                     <td>{s.system || "—"}</td>
+                                    <td>{remoteName(branchOf(s.id))}</td>
                                     <td>
                                         <button className={styles.viewButton} onClick={() => openEdit(s)}>
                                             <Pencil size={14} /> Tahrirlash
@@ -118,7 +143,7 @@ export default function SystemsManage() {
                             ))}
                             {systems.length === 0 && (
                                 <tr>
-                                    <td colSpan="4" className={styles.emptyText}>Tizim topilmadi</td>
+                                    <td colSpan="5" className={styles.emptyText}>Tizim topilmadi</td>
                                 </tr>
                             )}
                             </tbody>
@@ -154,10 +179,17 @@ export default function SystemsManage() {
                             </label>
                         </div>
 
-                        {isEdit && (
-                            <p className={styles.subtitle} style={{ marginTop: 8 }}>
-                                ⚠️ Tahrirlashda Turon/Gennis holatini qayta belgilang.
-                            </p>
+                        {isEdit && remoteOptions.length > 0 && (
+                            <div className="op-grid" style={{ marginTop: 12 }}>
+                                <label>{BRANDS[brandOf(form)]}’dagi filial (shartnoma qilgan o‘quvchi shu yerga yuboriladi)
+                                    <select name="remote" value={form.remote} onChange={handleChange}>
+                                        <option value="">Tanlanmagan</option>
+                                        {remoteOptions.map((r) => (
+                                            <option key={r.id} value={r.id}>{r.name}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                            </div>
                         )}
 
                         {formError && <p className="op-error">⚠️ {formError}</p>}

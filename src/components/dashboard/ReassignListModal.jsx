@@ -17,6 +17,7 @@ export default function ReassignListModal({
     transferUsers = [],
     transferEmptyText = "Boshqa operator topilmadi",
     onTransfer,
+    renderExtra,
     saving = false,
     onReassign,
     onClose,
@@ -65,6 +66,8 @@ export default function ReassignListModal({
                                             )}
                                         </div>
                                     </div>
+
+                                    {renderExtra?.(lead)}
 
                                     {open?.id === id && open.kind === "filter" && (
                                         <div className="reassign-filters">

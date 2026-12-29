@@ -221,9 +221,46 @@ export async function addCallComment(call_id, comment) {
 }
 
 // 📄 SHARTNOMA
-export async function markContract(user_lead_id) {
-    const res = await api.post("/contract", { user_lead_id });
+// student — o'quvchi ma'lumoti (VZ-20), berilsa Turon/Gennis'ga yuborish navbatiga tushadi
+export async function markContract(user_lead_id, student) {
+    const res = await api.post("/contract", student ? { user_lead_id, student } : { user_lead_id });
     return res.data;
+}
+
+// 🎓 VZ-20: { target, connected, registration } — olinmasa null (shartnoma formasiz belgilanadi)
+export async function getRegistration(user_lead_id) {
+    try {
+        const res = await api.get(`/leads/${user_lead_id}/registration`);
+        return res.data;
+    } catch (error) {
+        console.error("❌ getRegistration xato:", error.response?.status || error.message);
+        return null;
+    }
+}
+
+export async function saveRegistration(user_lead_id, student) {
+    const res = await api.put(`/leads/${user_lead_id}/registration`, student);
+    return res.data;
+}
+
+// Admin: CRM filiali → Turon/Gennis filiali. { branches: [{ id, brand, remote_branch_id }], remote: { turon, gennis } }
+export async function getRegistrationBranches() {
+    try {
+        const res = await api.get("/admin/registrations/branches");
+        return res.data;
+    } catch (error) {
+        console.error("❌ getRegistrationBranches xato:", error.response?.status || error.message);
+        return null;
+    }
+}
+
+export async function saveRegistrationBranch(branch_id, remote_branch_id) {
+    try {
+        const res = await api.put(`/admin/registrations/branches/${branch_id}`, { remote_branch_id });
+        return res.data;
+    } catch (error) {
+        return error.response?.data || { status: false, message: "Filial bog‘lanmadi" };
+    }
 }
 
 // ↩️ SHARTNOMANI BEKOR QILISH — "Shartnoma qildi" → "Shartnoma qiladi"

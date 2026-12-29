@@ -4,6 +4,8 @@ import {
     createLeadId,
     markCome,
     markContract,
+    getRegistration,
+    saveRegistration,
     getSources,
     increaseCallNumber,
     transferLead,
@@ -33,6 +35,7 @@ import ProfileModal from "../components/dashboard/ProfileModal";
 import LeaderboardModal from "../components/dashboard/LeaderboardModal";
 import LeadFormModal from "../components/dashboard/LeadFormModal";
 import ReassignListModal from "../components/dashboard/ReassignListModal";
+import StudentModal, { RegistrationStatus } from "../components/dashboard/StudentModal";
 import * as S from "../utils/statuses";
 import "../pages/Dashboard.css";
 
@@ -132,6 +135,7 @@ export default function Dashboard() {
     const [transferLeadTarget, setTransferLeadTarget] = useState(null);
     const [users, setUsers] = useState([]);
     const [cameLead, setCameLead] = useState(null);
+    const [studentModal, setStudentModal] = useState(null); // 🎓 { lead, came, fix, target, initial, saving, error }
     const [callModal, setCallModal] = useState(null); // { lead, call_id }
     const [callComment, setCallComment] = useState("");
     const [sifatsiz, setSifatsiz] = useState(null); // { lead, comment, error }
@@ -317,6 +321,13 @@ export default function Dashboard() {
     };
 
     const handleContractClick = async (lead, came = false) => {
+        const info = await getRegistration(lead.id);
+        // Tizim ulangan bo'lsa — avval o'quvchi ma'lumoti; ulanmagan yoki yuborib bo'lingan bo'lsa — darhol shartnoma
+        if (info?.connected && info.registration?.status !== "sent") {
+            setCameLead(null);
+            openStudent(lead, info, { came });
+            return;
+        }
         try {
             if (came) await markCome(lead.id, true);
             await markContract(lead.id);
@@ -325,6 +336,39 @@ export default function Dashboard() {
             await loadAll();
         } catch (err) {
             toast.error(errorMessage(err, "Shartnomani belgilashda xatolik"));
+        }
+    };
+
+    // 🎓 VZ-20: o'quvchi formasi. fix — shartnoma bor, faqat ma'lumot to'ldiriladi / tuzatiladi
+    const openStudent = (lead, info, { came = false, fix = false } = {}) =>
+        setStudentModal({
+            lead, came, fix, target: info.target,
+            // Ism lidnikidan olinmaydi: lid ota-ona bo'lsa, o'quvchi o'rniga ota-ona yuborilib qolardi
+            initial: { ...info.registration?.student, phone: info.registration?.student?.phone || lead.phone },
+        });
+
+    const handleFixStudent = async (lead) => {
+        const info = await getRegistration(lead.id);
+        if (!info?.target) return toast.error("Ma’lumotni olib bo‘lmadi, qayta urinib ko‘ring");
+        setShowContractList(false);
+        return openStudent(lead, info, { fix: true });
+    };
+
+    const handleStudentSubmit = async (student) => {
+        const { lead, came, fix } = studentModal;
+        setStudentModal((m) => ({ ...m, saving: true, error: "" }));
+        try {
+            if (fix) {
+                await saveRegistration(lead.id, student);
+            } else {
+                await markContract(lead.id, student);
+                if (came) await markCome(lead.id, true);
+            }
+            setStudentModal(null);
+            toast.success(fix ? "🎓 Saqlandi, bir necha daqiqada yuboriladi" : "📄 Shartnoma belgilandi, o‘quvchi ro‘yxatga yuboriladi");
+            await loadAll();
+        } catch (err) {
+            setStudentModal((m) => m && { ...m, saving: false, error: errorMessage(err, "Saqlashda xatolik") });
         }
     };
 
@@ -515,7 +559,13 @@ export default function Dashboard() {
             <header className="top-bar">
                 <h1>📞 CRM Lead Panel</h1>
                 <div className="top-actions">
-                    <button className="contract-btn" onClick={() => setShowContractList(true)}>
+                    <button
+                        className="contract-btn"
+                        onClick={() => {
+                            setShowContractList(true);
+                            loadAll(); // Turon/Gennis holati fonda o'zgaradi — ro'yxat eskirib qolmasin
+                        }}
+                    >
                         📄 Shartnoma qilganlar
                     </button>
                     <button className="add-btn" onClick={() => setShowCreate(true)}>
@@ -656,7 +706,24 @@ export default function Dashboard() {
                     emptyText="Hozircha shartnoma qilgan lead yo‘q"
                     saving={saving}
                     onReassign={handleReassignContract}
+                    renderExtra={(lead) => (
+                        <RegistrationStatus registration={lead.registration} onOpen={() => handleFixStudent(lead)} />
+                    )}
                     onClose={() => setShowContractList(false)}
+                />
+            )}
+
+            {studentModal && (
+                <StudentModal
+                    key={studentModal.lead.id}
+                    target={studentModal.target}
+                    leadName={studentModal.lead.lead}
+                    initial={studentModal.initial}
+                    submitLabel={studentModal.fix ? "Saqlash va yuborish" : "Shartnoma qildi"}
+                    saving={studentModal.saving}
+                    error={studentModal.error}
+                    onSubmit={handleStudentSubmit}
+                    onClose={() => setStudentModal(null)}
                 />
             )}
 

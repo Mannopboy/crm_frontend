@@ -955,3 +955,14 @@
     font-size: 12.5px;
     color: #64748b;
 }
+
+/* 🎓 VZ-20: o'quvchi formasi va ro'yxatga olish holati */
+.student-modal { max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; }
+.student-modal__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 12px; text-align: left; }
+.student-modal__grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.student-modal__grid .custom-modal-input { width: 100%; box-sizing: border-box; margin: 0; }
+.student-modal__error { color: #b91c1c; font-weight: 600; }
+.registration-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 13px; }
+.registration-status--need_info, .registration-status--failed { color: #b45309; }
+.registration-status--sent { color: #047857; }
+@media (max-width: 520px) { .student-modal__grid { grid-template-columns: 1fr; } }
